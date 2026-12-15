@@ -1,43 +1,32 @@
 # AI Knowledge Inbox
 
-Save text notes and public web pages, then ask questions and see the saved excerpts behind each answer. The app uses React, Vite, Express and SQLite.
+Save text notes and public web pages, then ask questions and see the saved excerpts behind each answer. The app uses React, Vite, Express, SQLite, and Google Gemini for embeddings and answer generation.
 
 ## Run locally
 
-Install Node.js 22.12 or newer and [Ollama](https://ollama.com/download). Start the Ollama app or run `ollama serve` in a separate terminal, then run:
+Install Node.js 22.12 or newer and create a [Gemini API key in Google AI Studio](https://aistudio.google.com/api-keys). From the cloned repository, install dependencies and copy the example environment file.
 
 ```sh
-ollama pull nomic-embed-text:v1.5
-ollama pull qwen2.5:1.5b
 npm ci
-npm run dev
+cp .env.example .env
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Ollama runs embeddings and answers on your machine without an API key. The two models take about 1.3 GB to download. The first answer may take longer while Ollama loads the chat model.
-
-To try a known answer, save this note and ask “When will the handbook be delivered?”
-
-> Project Fern will deliver its onboarding handbook on Friday, January 22, 2027. Priya owns the final review.
-
-To serve a production build locally:
+Open `.env` in an editor and set `GEMINI_API_KEY` to your key. The key stays on the server. Git ignores `.env`. Keep it out of screenshots, demo recordings, and shared files. Build and start the local app.
 
 ```sh
 npm run build
 npm start
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The server binds to loopback, and SQLite creates `data/inbox.sqlite` on first run. Copy [`.env.example`](.env.example) to `.env` to override defaults.
+Open [http://localhost:3000](http://localhost:3000). Express serves both the UI and API. SQLite creates `data/inbox.sqlite` on first run. For development with live reload, run `npm run dev` and open [http://127.0.0.1:5173](http://127.0.0.1:5173). Both modes use port 3000 for the API, so use one mode at a time.
 
-### Hosted option with Gemini
+To try a known answer, save this note and ask “When will the handbook be delivered?”
 
-Create a key in [Google AI Studio](https://aistudio.google.com/api-keys) and set these values in `.env` before starting the server:
+> Project Fern will deliver its onboarding handbook on Friday, January 22, 2027. Priya owns the final review.
 
-```dotenv
-AI_PROVIDER=gemini
-GEMINI_API_KEY=your_key_here
-```
+### Gemini and existing sources
 
-This uses Gemini Embedding 001 and Gemini 3.5 Flash-Lite. Google offers free usage for these models on eligible projects, subject to [pricing](https://aistudio.google.com/docs/pricing) and [rate limits](https://aistudio.google.com/docs/rate-limits). Gemini receives the text being indexed and the question with retrieved excerpts. With an existing inbox, the first query after switching providers indexes the saved sources for the new embedding model.
+The app uses Gemini Embedding 001 and Gemini 3.5 Flash-Lite. Google offers free usage for these models on eligible projects, subject to its [pricing](https://aistudio.google.com/docs/pricing) and [rate limits](https://aistudio.google.com/docs/rate-limits). Saving and querying require internet access. Gemini receives the text being indexed and each question with its retrieved excerpts. If you already have sources indexed by an earlier version, the first question sends their text to Gemini to build the new index. Your saved sources stay in SQLite.
 
 ## API
 
@@ -60,6 +49,6 @@ Errors use `{ "error": { "code": "…", "message": "…", "requestId": "…" } }
 
 ## Verification
 
-`npm test` exercises the HTTP API, retrieval and citation handling with deterministic model responses. It also checks chunk boundaries and public URL restrictions. The tests use temporary or in-memory SQLite and need no AI service. `npm run build` checks the production client bundle.
+`npm test` checks the HTTP API, retrieval, citations, Gemini request formats, provider errors, chunk boundaries, and public URL restrictions. The tests use temporary or in-memory SQLite and need no API key. `npm run build` checks the production client bundle.
 
-With Ollama running, `npm run test:ollama` checks that the live model distinguishes a date on a cited schedule from a date outside it.
+With your key configured, `npm run test:gemini` makes live Gemini calls using a synthetic note and checks a cited answer and an unrelated question. It uses an in-memory inbox.
