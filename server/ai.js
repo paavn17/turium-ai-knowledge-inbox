@@ -3,10 +3,12 @@ import { HttpError } from './errors.js'
 const answerSchema = {
   type: 'object',
   properties: {
+    evidence: { type: 'string' },
+    assessment: { type: 'string' },
     answer: { type: 'string' },
     citations: { type: 'array', items: { type: 'integer' } },
   },
-  required: ['answer', 'citations'],
+  required: ['evidence', 'assessment', 'answer', 'citations'],
 }
 
 function postJson(base, { name, headers = {}, timeout, unavailable }) {

@@ -61,3 +61,5 @@ Errors use `{ "error": { "code": "…", "message": "…", "requestId": "…" } }
 ## Verification
 
 `npm test` exercises the HTTP API, retrieval and citation handling with deterministic model responses. It also checks chunk boundaries and public URL restrictions. The tests use temporary or in-memory SQLite and need no AI service. `npm run build` checks the production client bundle.
+
+With Ollama running, `npm run test:ollama` checks that the live model distinguishes a date on a cited schedule from a date outside it.

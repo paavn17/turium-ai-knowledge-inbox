@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "test": "node --experimental-sqlite --test",
+    "test:ollama": "node --experimental-sqlite --env-file-if-exists=.env --test scripts/check-ollama.js",
     "dev:server": "node --experimental-sqlite --env-file-if-exists=.env --watch server/index.js",
     "start": "node --experimental-sqlite --env-file-if-exists=.env server/index.js",
     "dev": "concurrently --kill-others --names api,web \"npm run dev:server\" \"npm run dev:client\"",
