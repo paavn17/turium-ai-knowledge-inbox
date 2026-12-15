@@ -4,7 +4,10 @@
   "scripts": {
     "test": "node --experimental-sqlite --test",
     "dev:server": "node --experimental-sqlite --env-file-if-exists=.env --watch server/index.js",
-    "start": "node --experimental-sqlite --env-file-if-exists=.env server/index.js"
+    "start": "node --experimental-sqlite --env-file-if-exists=.env server/index.js",
+    "dev": "concurrently --kill-others --names api,web \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "vite",
+    "build": "vite build"
   },
   "private": true,
   "type": "module",
@@ -14,6 +17,13 @@
   "dependencies": {
     "express": "^5.3.0",
     "ipaddr.js": "^2.5.0",
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.2.0",
+    "concurrently": "^9.2.5",
+    "vite": "^7.3.8"
   }
 }
