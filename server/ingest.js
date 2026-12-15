@@ -13,9 +13,12 @@ export function textInput(value, label, limit) {
   return clean
 }
 
-export function readItem(body) {
+export async function readItem(body, fetchPage) {
+  if (body?.type === 'url') {
+    return fetchPage(textInput(body.url, 'a URL', 2_048))
+  }
   if (body?.type !== 'note') {
-    throw new HttpError(400, 'invalid_type', 'Choose the note source type.')
+    throw new HttpError(400, 'invalid_type', 'Choose note or URL as the source type.')
   }
   const content = textInput(body.content, 'a note', NOTE_LIMIT)
   const title = content.split(/\r?\n/, 1)[0].trim()

@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import express from 'express'
 import { HttpError } from './errors.js'
+import { fetchPage } from './fetch-page.js'
 import { readItem } from './ingest.js'
 
-export function createApp({ store, clientPath, log = console.log }) {
+export function createApp({ store, clientPath, loadPage = fetchPage, log = console.log }) {
   const app = express()
   app.disable('x-powered-by')
   app.use((req, res, next) => {
@@ -30,8 +31,8 @@ export function createApp({ store, clientPath, log = console.log }) {
   app.get('/items', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ items: store.list() })
   })
-  app.post('/ingest', (req, res) => {
-    const item = store.save(readItem(req.body))
+  app.post('/ingest', async (req, res) => {
+    const item = store.save(await readItem(req.body, loadPage))
     res.status(201).json({ item })
   })
 
