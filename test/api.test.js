@@ -16,10 +16,10 @@ function stubAI(overrides = {}) {
     async answer(_instructions, context) {
       const { question, excerpts } = JSON.parse(context)
       if (question.includes('budget')) {
-        return JSON.stringify({ answer: '', citations: [] })
+        return JSON.stringify({ supported: false, answer: 'The budget is $500.', citations: [1] })
       }
       assert.match(excerpts[0].snippet, /launch day is Tuesday/)
-      return JSON.stringify({ answer: 'Tuesday.', citations: [1, 1] })
+      return JSON.stringify({ supported: true, evidence: 'The launch day is Tuesday.', answer: 'Tuesday.', citations: [1, 1] })
     },
     ...overrides,
   }
@@ -83,6 +83,28 @@ test('validates inputs and leaves no partial item when embedding fails', async t
   assert.deepEqual(await (await request('/items')).json(), { items: [] })
 })
 
+test('abstains when the claimed evidence is absent from the cited excerpt', async t => {
+  let attempts = 0
+  const { request } = await setup(t, {
+    ai: stubAI({
+      async answer() {
+        if (++attempts === 1) return '{"evidence":'
+        return JSON.stringify({
+          supported: true, evidence: 'Auroras are caused by solar particles.',
+          answer: 'Solar particles.', citations: [1],
+        })
+      },
+    }),
+  })
+  assert.equal((await request('/ingest', { type: 'note', content: 'Northern Stars are a netball team.' })).status, 201)
+  const response = await request('/query', { question: 'What causes the northern lights?' })
+  assert.equal(response.status, 200)
+  const result = await response.json()
+  assert.match(result.answer, /enough information/)
+  assert.deepEqual(result.sources, [])
+  assert.equal(attempts, 2)
+})
+
 test('reindexes saved items after switching models and rejects invented citations', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'knowledge-inbox-'))
   const path = join(directory, 'inbox.sqlite')
@@ -101,7 +123,7 @@ test('reindexes saved items after switching models and rejects invented citation
         return texts.map(() => [0, 2])
       },
       async answer() {
-        return JSON.stringify({ answer: 'Tuesday.', citations: [99] })
+        return JSON.stringify({ supported: true, evidence: 'The launch day is Tuesday.', answer: 'Tuesday.', citations: [99] })
       },
     }),
   }, path)

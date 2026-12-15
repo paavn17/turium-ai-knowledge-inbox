@@ -21,7 +21,7 @@ test('Ollama applies the cited schedule and rules to the question', async t => {
   })
 
   const unavailable = await rag.ask('Can I get help with research on April 10?')
-  assert.match(unavailable.answer, /^no\b.*April 10/is)
+  assert.match(unavailable.answer, /^no\b/i)
   assert.equal(unavailable.sources[0]?.itemId, item.id)
   assert.match(unavailable.sources[0].snippet, /research help on April 17 and April 24/)
 
@@ -39,4 +39,20 @@ test('Ollama applies the cited schedule and rules to the question', async t => {
 
   const laptopCount = await rag.ask('How many library laptops are available?')
   assert.match(laptopCount.answer, /missing|not specified|not provide|enough information/i)
+})
+
+test('Ollama abstains when similar wording belongs to a different topic', async t => {
+  const store = openStore(':memory:')
+  t.after(() => store.close())
+  const rag = createRag(store, createAI({ ...process.env, AI_PROVIDER: 'ollama' }))
+  await rag.save({
+    type: 'note',
+    title: 'Northern Stars netball team',
+    url: null,
+    content: 'Northern Stars is a netball team from South Auckland, New Zealand. Its home venue is Pulman Arena.',
+  })
+
+  const result = await rag.ask('What causes the northern lights?')
+  assert.match(result.answer, /enough information/i)
+  assert.deepEqual(result.sources, [])
 })

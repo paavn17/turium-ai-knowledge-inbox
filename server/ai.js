@@ -7,8 +7,9 @@ const answerSchema = {
     assessment: { type: 'string' },
     answer: { type: 'string' },
     citations: { type: 'array', items: { type: 'integer' } },
+    supported: { type: 'boolean' },
   },
-  required: ['evidence', 'assessment', 'answer', 'citations'],
+  required: ['evidence', 'assessment', 'answer', 'citations', 'supported'],
 }
 
 function postJson(base, { name, headers = {}, timeout, unavailable }) {
