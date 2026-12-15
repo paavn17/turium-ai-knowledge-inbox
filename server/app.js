@@ -3,10 +3,12 @@ import { performance } from 'node:perf_hooks'
 import express from 'express'
 import { HttpError } from './errors.js'
 import { fetchPage } from './fetch-page.js'
-import { readItem } from './ingest.js'
+import { readItem, textInput } from './ingest.js'
+import { createRag } from './rag.js'
 
-export function createApp({ store, clientPath, loadPage = fetchPage, log = console.log }) {
+export function createApp({ store, ai, clientPath, loadPage = fetchPage, log = console.log }) {
   const app = express()
+  const rag = createRag(store, ai)
   app.disable('x-powered-by')
   app.use((req, res, next) => {
     const requestId = randomUUID()
@@ -32,8 +34,13 @@ export function createApp({ store, clientPath, loadPage = fetchPage, log = conso
     res.set('Cache-Control', 'no-store').json({ items: store.list() })
   })
   app.post('/ingest', async (req, res) => {
-    const item = store.save(await readItem(req.body, loadPage))
+    const input = await readItem(req.body, loadPage)
+    const item = await rag.save(input)
     res.status(201).json({ item })
+  })
+  app.post('/query', async (req, res) => {
+    const question = textInput(req.body?.question, 'a question', 1_000)
+    res.set('Cache-Control', 'no-store').json(await rag.ask(question))
   })
 
   if (clientPath) app.use(express.static(clientPath))
