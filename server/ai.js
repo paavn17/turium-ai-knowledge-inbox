@@ -3,6 +3,7 @@ import { HttpError } from './errors.js'
 const baseUrl = 'https://generativelanguage.googleapis.com/v1beta'
 const embeddingModel = 'models/gemini-embedding-001'
 const embeddingDimensions = 768
+const embeddingBatchSize = 4
 
 const answerSchema = {
   type: 'object',
@@ -64,15 +65,24 @@ export function createAI(env = process.env) {
   return {
     embeddingKey: `gemini:${embeddingModel}:${embeddingDimensions}:v1`,
     async embed(texts, kind) {
-      const data = await post(`/${embeddingModel}:batchEmbedContents`, {
-        requests: texts.map(text => ({
-          model: embeddingModel,
-          content: { parts: [{ text }] },
-          taskType: kind === 'query' ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT',
-          outputDimensionality: embeddingDimensions,
-        })),
-      })
-      return data?.embeddings?.map(embedding => embedding.values)
+      const taskType = kind === 'query' ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT'
+      const vectors = []
+      for (let offset = 0; offset < texts.length; offset += embeddingBatchSize) {
+        const batch = texts.slice(offset, offset + embeddingBatchSize)
+        const data = await post(`/${embeddingModel}:batchEmbedContents`, {
+          requests: batch.map(text => ({
+            model: embeddingModel,
+            content: { parts: [{ text }] },
+            taskType,
+            outputDimensionality: embeddingDimensions,
+          })),
+        })
+        if (!Array.isArray(data?.embeddings) || data.embeddings.length !== batch.length) {
+          throw new HttpError(502, 'ai_invalid_response', 'Gemini returned an unexpected number of embeddings. Try again.')
+        }
+        vectors.push(...data.embeddings.map(embedding => embedding?.values))
+      }
+      return vectors
     },
     async answer(instructions, context) {
       const data = await post(`/models/${encodeURIComponent(chatModel)}:generateContent`, {

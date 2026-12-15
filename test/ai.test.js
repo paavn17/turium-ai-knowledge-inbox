@@ -60,3 +60,21 @@ test('reports missing keys, rejected credentials, and Gemini quota errors', asyn
   fetch.mock.mockImplementation(async () => Response.json({}, { status: 429 }))
   await assert.rejects(ai.embed(['A note'], 'document'), { code: 'ai_rate_limited', status: 503 })
 })
+
+test('embeds long documents in bounded batches and preserves vector order', async t => {
+  const batchSizes = []
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const { requests } = JSON.parse(options.body)
+    batchSizes.push(requests.length)
+    return Response.json({
+      embeddings: requests.map(({ content }) => ({ values: [Number(content.parts[0].text), 1] })),
+    })
+  })
+  const ai = createAI({ GEMINI_API_KEY: 'key-for-test-only' })
+  const input = ['1', '2', '3', '4', '5', '6']
+  assert.deepEqual(await ai.embed(input, 'document'), [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1]])
+  assert.deepEqual(batchSizes, [4, 2])
+
+  fetch.mock.mockImplementation(async () => Response.json({ embeddings: [] }))
+  await assert.rejects(ai.embed(input, 'document'), { code: 'ai_invalid_response', status: 502 })
+})
